@@ -1,3 +1,9 @@
 node_modules/
 saved-jobs.json
 *.tmp
+coverage/
+*.lcov
+*.log
+.env
+.env.*
+.DS_Store

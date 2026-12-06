@@ -105,7 +105,7 @@ function updateHeaderSummary() {
 }
 
 function renderEmptyBox(container, { icon, title, hint, actionLabel, onAction } = {}) {
-  container.innerHTML = "";
+  container.replaceChildren();
   if (!title) {
     container.hidden = true;
     return;
@@ -146,33 +146,40 @@ function createJobCardContent(job) {
   const main = document.createElement("div");
   main.className = "job-main";
 
+  const companyName = String(job.company ?? "");
+  const jobTitle = String(job.title ?? "");
+  const jobLocation = String(job.location ?? "");
+  const stipendAmount = Number(job.stipend);
+
   const avatar = document.createElement("div");
   avatar.className = "company-avatar";
   avatar.setAttribute("aria-hidden", "true");
-  avatar.textContent = (job.company || "?").trim().charAt(0).toUpperCase();
+  avatar.textContent = (companyName.trim().charAt(0) || "?").toUpperCase();
 
   const info = document.createElement("div");
   info.className = "job-info";
 
   const title = document.createElement("p");
   title.className = "job-title";
-  title.textContent = job.title;
+  title.textContent = jobTitle;
 
   const company = document.createElement("p");
   company.className = "job-company";
-  company.textContent = job.company;
+  company.textContent = companyName;
 
   const tags = document.createElement("div");
   tags.className = "job-tags";
 
   const locationTag = document.createElement("span");
-  const isRemote = String(job.location).trim().toLowerCase() === "remote";
+  const isRemote = jobLocation.trim().toLowerCase() === "remote";
   locationTag.className = isRemote ? "tag tag-remote" : "tag";
-  locationTag.append(ICONS.pin(), document.createTextNode(job.location));
+  locationTag.append(ICONS.pin(), document.createTextNode(jobLocation));
 
   const stipendTag = document.createElement("span");
   stipendTag.className = "tag tag-stipend";
-  stipendTag.textContent = `Rs ${Number(job.stipend).toLocaleString("en-IN")} / month`;
+  stipendTag.textContent = Number.isFinite(stipendAmount)
+    ? `Rs ${stipendAmount.toLocaleString("en-IN")} / month`
+    : "Stipend N/A";
 
   tags.append(locationTag, stipendTag);
   info.append(title, company, tags);
@@ -187,7 +194,7 @@ function renderFilterChips() {
   }
 
   const currentQuery = search.value.trim().toLowerCase();
-  filterChips.innerHTML = "";
+  filterChips.replaceChildren();
 
   const options = ["All", ...allLocations];
   for (const label of options) {
@@ -214,7 +221,7 @@ function syncSearchControls() {
 }
 
 function renderJobs() {
-  list.innerHTML = "";
+  list.replaceChildren();
   jobsCount.textContent = String(currentJobs.length);
 
   if (currentJobs.length === 0) {
@@ -268,7 +275,7 @@ function renderJobs() {
 }
 
 function renderSavedJobs() {
-  savedList.innerHTML = "";
+  savedList.replaceChildren();
   savedCount.textContent = String(savedJobs.length);
   removeAllButton.hidden = savedJobs.length === 0;
   removeAllButton.disabled = isRemovingAll;

@@ -6,6 +6,7 @@ import { findJob, loadJobs, searchJobs } from "./lib/jobs.js";
 import { clearSavedJobs, DEFAULT_SAVED_PATH, loadSavedIds, removeSavedJobId, saveJobId } from "./lib/saved.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
+// 16 KB cap on incoming JSON payloads, enforced against actual received bytes.
 const MAX_BODY_BYTES = 16 * 1024;
 
 class HttpError extends Error {
@@ -16,20 +17,36 @@ class HttpError extends Error {
 }
 
 function sendJson(res, status, body) {
+  if (res.headersSent || res.writableEnded || res.destroyed) {
+    return;
+  }
   res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(body));
 }
 
 async function readJsonBody(req) {
+  const contentLength = Number(req.headers["content-length"]);
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    req.resume();
+    throw new HttpError(413, "Request body too large");
+  }
+
   const chunks = [];
   let totalBytes = 0;
 
-  for await (const chunk of req) {
-    totalBytes += chunk.length;
-    if (totalBytes > MAX_BODY_BYTES) {
-      throw new HttpError(413, "Request body too large");
+  try {
+    for await (const chunk of req) {
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_BODY_BYTES) {
+        throw new HttpError(413, "Request body too large");
+      }
+      chunks.push(chunk);
     }
-    chunks.push(chunk);
+  } catch (err) {
+    if (err instanceof HttpError) {
+      throw err;
+    }
+    throw new HttpError(400, "Request body stream interrupted");
   }
 
   const raw = Buffer.concat(chunks).toString("utf8").trim();
@@ -113,12 +130,18 @@ export function createApp({ jobsPath, savedPath = DEFAULT_SAVED_PATH } = {}) {
         const file = url.pathname === "/" ? "index.html" : "app.js";
         const type = file.endsWith(".html") ? "text/html" : "text/javascript";
         const body = await readFile(new URL(`./public/${file}`, import.meta.url));
+        if (res.headersSent || res.writableEnded || res.destroyed) {
+          return;
+        }
         res.writeHead(200, { "content-type": `${type}; charset=utf-8` });
         return res.end(body);
       }
 
       sendJson(res, 404, { error: "Not found" });
     } catch (err) {
+      if (res.headersSent || res.writableEnded || res.destroyed) {
+        return;
+      }
       if (err instanceof HttpError) {
         return sendJson(res, err.status, { error: err.message });
       }
