@@ -123,17 +123,13 @@ These items are **future improvements** and are not implemented in the current s
 
 ## AI Tool Usage and Disclosure
 
-An AI coding assistant (Antigravity / Gemini) assisted with drafting and refining the implementation:
+An AI coding assistant (Antigravity / Gemini) was used to draft and refine the Saved Jobs feature across the project:
 
-- **Files assisted by AI:**
-  - `lib/saved.js`: JSON storage functions, corruption recovery, per-file operation queue, and atomic temp-file writes.
-  - `server.js`: Saved-jobs API routes (`GET /api/saved`, `POST /api/saved`, `DELETE /api/saved/:jobId`, `DELETE /api/saved`) and request-body size/JSON validation (`readJsonBody`).
-  - `public/index.html` and `public/app.js`: Responsive two-column layout, **Save** / **Saved** / **Remove** / **Remove all** UI states, location filter chips, and DOM rendering.
-  - `test/saved.test.js`, `.gitignore`, and `README.md`: Isolated HTTP/persistence tests, ignore rules, and documentation.
-- **Subsequent refinements made:**
-  - Added the **Remove all** action and `DELETE /api/saved` endpoint.
-  - Upgraded the card layout, search clear button, and dynamic location filter chips.
-  - Hardened `readJsonBody` to enforce the 16 KB cap on actual received bytes, handle interrupted streams safely, and guard against multiple responses (`sendJson`).
-  - Replaced all `innerHTML` container clears in `public/app.js` with `replaceChildren()`.
-  - Expanded `test/saved.test.js` with chunked `413` payload tests, interrupted-stream recovery, concurrent `POST`/`DELETE` tests, failed-queue recovery, and XSS string round-trip checks.
-- **Review and validation:** All files were inspected, checked with `node --check`, tested via `npm test`, and verified against a running `node server.js` instance on `http://localhost:3000`.
+- **Code and files generated or refined with AI assistance:**
+  - `lib/saved.js`: JSON-file persistence (`loadSavedIds`, `saveJobId`, `removeSavedJobId`, `clearSavedJobs`), corruption/missing-file recovery, per-file operation queuing, and atomic temp-file writes.
+  - `server.js`: Saved-jobs API routes (`GET /api/saved`, `POST /api/saved`, `DELETE /api/saved/:jobId`, `DELETE /api/saved`), 16 KB byte-level request-body cap, stream interruption handling, and response-safety guards (`readJsonBody`, `sendJson`).
+  - `public/index.html` and `public/app.js`: Responsive two-column UI, **Save** / **Saved** / **Remove** / **Remove all** controls, dynamic location filter chips, and safe DOM rendering (`textContent`, `createTextNode`, `replaceChildren()` without `innerHTML`).
+  - `test/saved.test.js`, `.gitignore`, and `README.md`: Isolated `node:test` integration/edge-case tests, ignore rules, and documentation.
+- **Automated checks run:** Syntax validation (`node --check`), the built-in test suite (`npm test`, 20/20 passing), and automated HTTP API/restart-persistence checks against `node server.js`.
+- **Author review and manual testing (confirm before submission):**
+  - *[Verify before submitting: record here which code changes you personally reviewed or edited, and confirm that you manually tested Save, Remove, Remove all, duplicate prevention, page refresh persistence, and responsive layout in your browser at `http://localhost:3000`.]*
